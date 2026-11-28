@@ -33,13 +33,17 @@ jobs:
       - name: Check syntax
         run: python -m py_compile app.py
 
-      - name: Verify model loads
+      - name: Verify model prediction
         run: |
           python -c "
-          import sys, os
+          import sys
           sys.path.insert(0, 'src')
           from sklearn.base import BaseEstimator, TransformerMixin
           from sklearn.preprocessing import StandardScaler
+          from catboost import Pool
+          import numpy as np
+          import pandas as pd
+          import joblib
 
           class NumericScaler(BaseEstimator, TransformerMixin):
               def __init__(self, numeric_features=None):
@@ -61,11 +65,38 @@ jobs:
                       X_new[:, :len(self.numeric_features)] = self.scaler.transform(X[:, :len(self.numeric_features)])
                       return X_new
 
-          import joblib, numpy as np
+          NUMERIC_FEATURES = ['Minutes to metro', 'Number of rooms', 'Area', 'Living area', 'Kitchen area', 'Floor', 'Number of floors', 'is_first_floor', 'is_last_floor', 'is_middle_floor', 'floor_ratio', 'living_to_area_ratio', 'log_area', 'log_living_area', 'log_kitchen_area', 'price_per_sqm']
+          CATEGORICAL_FEATURES = ['Apartment type', 'Metro station', 'Region', 'Renovation']
+          RENOVATION_MAP = {'Without renovation': 0, 'Cosmetic': 1, 'European-style renovation': 2, 'Designer': 3}
+
           pipeline = joblib.load('models/saved/best_pipeline.pkl')
           smearing = np.load('models/saved/smearing_factor.npy')
-          print('Model loaded OK')
-          print('Smearing:', smearing)
+          scaler = pipeline.named_steps['scaler']
+          cat_model = pipeline.named_steps['classifier']
+
+          df = pd.DataFrame({
+              'Minutes to metro': [10], 'Number of rooms': [2], 'Area': [45],
+              'Living area': [25], 'Kitchen area': [12], 'Floor': [5],
+              'Number of floors': [17], 'is_first_floor': [0],
+              'is_last_floor': [0], 'is_middle_floor': [1],
+              'floor_ratio': [5/17], 'living_to_area_ratio': [25/45],
+              'log_area': [np.log1p(45)], 'log_living_area': [np.log1p(25)],
+              'log_kitchen_area': [np.log1p(12)], 'price_per_sqm': [0.0],
+              'Renovation_encoded': [1],
+              'Apartment type': ['Secondary'], 'Metro station': ['Test'],
+              'Region': ['Moscow'], 'Renovation': ['Cosmetic'],
+          })
+
+          numeric_scaled = scaler.transform(df[NUMERIC_FEATURES])
+          combined = pd.DataFrame(numeric_scaled, columns=NUMERIC_FEATURES).reset_index(drop=True)
+          combined['Renovation_encoded'] = df[['Renovation_encoded']].values.ravel()
+          for col in CATEGORICAL_FEATURES:
+              combined[col] = df[col].values
+
+          test_pool = Pool(combined, cat_features=CATEGORICAL_FEATURES)
+          y_pred = cat_model.predict(test_pool)
+          price = np.expm1(y_pred[0]) * smearing
+          print(f'Prediction OK: {price:,.0f} руб.')
           "
 
       - name: Deploy to Streamlit Cloud

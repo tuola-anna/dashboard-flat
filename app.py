@@ -178,10 +178,23 @@ def predict_price(pipeline, smearing, params, ref_data):
     scaler = pipeline.named_steps["scaler"]
     cat_model = pipeline.named_steps["classifier"]
 
-    features_df_scaled = scaler.transform(features_df)
+    # Скалируем только 16 числовых признаков (без Renovation_encoded)
+    numeric_scaled = scaler.transform(features_df[NUMERIC_FEATURES])
 
-    # Создаём Pool с указанием категориальных признаков
-    test_pool = Pool(features_df_scaled, cat_features=CAT_FEATURES_INDICES)
+    # Renovation_encoded — числовой, но не скалировался (обучен на 16 признаках)
+    renovation_encoded = features_df[["Renovation_encoded"]].values
+
+    # Создаём DataFrame в том же порядке, что и при обучении:
+    # 16 скалированных числовых + Renovation_encoded + 4 категориальных
+    combined = pd.DataFrame(numeric_scaled, columns=NUMERIC_FEATURES).reset_index(
+        drop=True
+    )
+    combined["Renovation_encoded"] = renovation_encoded.ravel()
+    for col in CATEGORICAL_FEATURES:
+        combined[col] = features_df[col].values
+
+    # Создаём Pool — CatBoost автоматически определит строковые столбцы
+    test_pool = Pool(combined, cat_features=CATEGORICAL_FEATURES)
 
     y_pred_log = cat_model.predict(test_pool)
     price = np.expm1(y_pred_log[0]) * smearing
