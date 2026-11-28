@@ -2,6 +2,8 @@
 Streamlit-дашборд для прогноза цены квартиры с помощью CatBoost.
 """
 
+import json
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -102,14 +104,10 @@ def load_model():
 
 @st.cache_data
 def load_reference_data():
-    """Загружает справочные списки из исходных данных."""
+    """Загружает справочные списки из JSON."""
     try:
-        df = pd.read_csv("data/raw/data.csv")
-        return {
-            "metro_stations": sorted(df["Metro station"].dropna().unique().tolist()),
-            "apartment_types": sorted(df["Apartment type"].dropna().unique().tolist()),
-            "regions": sorted(df["Region"].dropna().unique().tolist()),
-        }
+        with open("data/unique_values.json", "r", encoding="utf-8") as f:
+            return json.load(f)
     except OSError:
         st.error("Не удалось загрузить справочные данные: файл не найден")
         return {"metro_stations": [], "apartment_types": [], "regions": []}
@@ -191,7 +189,7 @@ def predict_price(pipeline, smearing, params, ref_data):
     )
     combined["Renovation_encoded"] = renovation_encoded.ravel()
     for col in CATEGORICAL_FEATURES:
-        combined[col] = features_df[col].values
+        combined[col] = features_df[col].values.astype(str)
 
     # Создаём Pool — CatBoost автоматически определит строковые столбцы
     test_pool = Pool(combined, cat_features=CATEGORICAL_FEATURES)
