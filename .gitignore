@@ -22,6 +22,7 @@ build/
 # Data (large files)
 data/raw/
 data/processed/
+!data/unique_values.json
 
 # CatBoost internals
 catboost_info/

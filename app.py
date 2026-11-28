@@ -229,53 +229,53 @@ def main():
 
     with col1:
         minutes_metro = st.number_input(
-            "Minutes to metro", min_value=0, max_value=120, value=10, step=1
+            "Минут до метро", min_value=0, max_value=120, value=10, step=1
         )
         area = st.number_input(
-            "Area (м²)", min_value=1, max_value=500, value=45, step=1
+            "Общая площадь (м²)", min_value=1, max_value=500, value=45, step=1
         )
         living_area = st.number_input(
-            "Living area (м²)", min_value=1, max_value=300, value=25, step=1
+            "Жилая площадь (м²)", min_value=1, max_value=300, value=25, step=1
         )
         kitchen_area = st.number_input(
-            "Kitchen area (м²)", min_value=1, max_value=80, value=12, step=1
+            "Площадь кухни (м²)", min_value=1, max_value=80, value=12, step=1
         )
-        floor = st.number_input("Floor", min_value=1, max_value=100, value=5, step=1)
+        floor = st.number_input("Этаж", min_value=1, max_value=100, value=5, step=1)
 
     with col2:
         num_floors = st.number_input(
-            "Number of floors", min_value=1, max_value=100, value=17, step=1
+            "Этажей в доме", min_value=1, max_value=100, value=17, step=1
         )
         num_rooms = st.number_input(
-            "Number of rooms", min_value=0, max_value=10, value=2, step=1
+            "Количество комнат", min_value=0, max_value=10, value=2, step=1
         )
         renovation = st.selectbox(
-            "Renovation",
+            "Ремонт",
             options=RENOVATION_LABELS,
             index=RENOVATION_LABELS.index("Cosmetic"),
         )
         apt_type = st.selectbox(
-            "Apartment type",
+            "Тип жилья",
             options=ref_data["apartment_types"],
         )
         metro = st.selectbox(
-            "Metro station",
+            "Станция метро",
             options=ref_data["metro_stations"],
             index=0,
         )
         region = st.selectbox(
-            "Region",
+            "Регион",
             options=ref_data["regions"],
         )
 
     # --- Валидация ---
     errors = []
     if floor > num_floors:
-        errors.append("Floor не может быть больше Number of floors")
+        errors.append("Этаж не может быть больше этажности дома")
     if living_area > area:
-        errors.append("Living area не может быть больше Area")
+        errors.append("Жилая площадь не может быть больше общей")
     if kitchen_area > living_area:
-        errors.append("Kitchen area не может быть больше Living area")
+        errors.append("Площадь кухни не может быть больше жилой")
 
     if errors:
         for err in errors:
@@ -328,17 +328,17 @@ def main():
 
         desc_col1, desc_col2 = st.columns(2)
         with desc_col1:
-            st.markdown(f"**Minutes to metro:** {minutes_metro} мин")
-            st.markdown(f"**Area:** {area} м²")
-            st.markdown(f"**Living area:** {living_area} м²")
-            st.markdown(f"**Kitchen area:** {kitchen_area} м²")
-            st.markdown(f"**Floor:** {floor} / {num_floors}")
-            st.markdown(f"**Number of rooms:** {num_rooms}")
+            st.markdown(f"**Минут до метро:** {minutes_metro} мин")
+            st.markdown(f"**Общая площадь:** {area} м²")
+            st.markdown(f"**Жилая площадь:** {living_area} м²")
+            st.markdown(f"**Площадь кухни:** {kitchen_area} м²")
+            st.markdown(f"**Этаж:** {floor} / {num_floors}")
+            st.markdown(f"**Количество комнат:** {num_rooms}")
         with desc_col2:
-            st.markdown(f"**Renovation:** {renovation}")
-            st.markdown(f"**Apartment type:** {apt_type}")
-            st.markdown(f"**Metro station:** {metro}")
-            st.markdown(f"**Region:** {region}")
+            st.markdown(f"**Ремонт:** {renovation}")
+            st.markdown(f"**Тип жилья:** {apt_type}")
+            st.markdown(f"**Станция метро:** {metro}")
+            st.markdown(f"**Регион:** {region}")
 
 
 if __name__ == "__main__":

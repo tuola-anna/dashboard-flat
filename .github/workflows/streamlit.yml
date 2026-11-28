@@ -33,6 +33,9 @@ jobs:
       - name: Check syntax
         run: python -m py_compile app.py
 
+      - name: Verify JSON data
+        run: python -c "import json; d=json.load(open('data/unique_values.json','r',encoding='utf-8')); print(f'Stations: {len(d[chr(109)+chr(101)+chr(116)+chr(114)+chr(111)+chr(95)+chr(115)+chr(116)+chr(97)+chr(116)+chr(105)+chr(111)+chr(110)+chr(115)])}')"
+
       - name: Verify model prediction
         run: |
           python -c "
@@ -67,7 +70,6 @@ jobs:
 
           NUMERIC_FEATURES = ['Minutes to metro', 'Number of rooms', 'Area', 'Living area', 'Kitchen area', 'Floor', 'Number of floors', 'is_first_floor', 'is_last_floor', 'is_middle_floor', 'floor_ratio', 'living_to_area_ratio', 'log_area', 'log_living_area', 'log_kitchen_area', 'price_per_sqm']
           CATEGORICAL_FEATURES = ['Apartment type', 'Metro station', 'Region', 'Renovation']
-          RENOVATION_MAP = {'Without renovation': 0, 'Cosmetic': 1, 'European-style renovation': 2, 'Designer': 3}
 
           pipeline = joblib.load('models/saved/best_pipeline.pkl')
           smearing = np.load('models/saved/smearing_factor.npy')
@@ -91,7 +93,7 @@ jobs:
           combined = pd.DataFrame(numeric_scaled, columns=NUMERIC_FEATURES).reset_index(drop=True)
           combined['Renovation_encoded'] = df[['Renovation_encoded']].values.ravel()
           for col in CATEGORICAL_FEATURES:
-              combined[col] = df[col].values
+              combined[col] = df[col].values.astype(str)
 
           test_pool = Pool(combined, cat_features=CATEGORICAL_FEATURES)
           y_pred = cat_model.predict(test_pool)
