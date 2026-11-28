@@ -1,0 +1,75 @@
+name: Streamlit Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Lint with ruff
+        run: |
+          ruff check app.py
+          ruff format --check app.py
+
+      - name: Check syntax
+        run: python -m py_compile app.py
+
+      - name: Verify model loads
+        run: |
+          python -c "
+          import sys, os
+          sys.path.insert(0, 'src')
+          from sklearn.base import BaseEstimator, TransformerMixin
+          from sklearn.preprocessing import StandardScaler
+
+          class NumericScaler(BaseEstimator, TransformerMixin):
+              def __init__(self, numeric_features=None):
+                  self.numeric_features = numeric_features
+                  self.scaler = StandardScaler()
+              def fit(self, X, y=None):
+                  if isinstance(X, pd.DataFrame):
+                      self.scaler.fit(X[self.numeric_features])
+                  else:
+                      self.scaler.fit(X[:, :len(self.numeric_features)])
+                  return self
+              def transform(self, X, y=None):
+                  if isinstance(X, pd.DataFrame):
+                      X_scaled = X.copy()
+                      X_scaled[self.numeric_features] = self.scaler.transform(X[self.numeric_features])
+                      return X_scaled
+                  else:
+                      X_new = X.copy()
+                      X_new[:, :len(self.numeric_features)] = self.scaler.transform(X[:, :len(self.numeric_features)])
+                      return X_new
+
+          import joblib, numpy as np
+          pipeline = joblib.load('models/saved/best_pipeline.pkl')
+          smearing = np.load('models/saved/smearing_factor.npy')
+          print('Model loaded OK')
+          print('Smearing:', smearing)
+          "
+
+      - name: Deploy to Streamlit Cloud
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "Deploy to Streamlit Cloud"
+          echo "Connect repo at https://share.streamlit.io/ for automatic deployment"
